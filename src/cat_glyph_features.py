@@ -5,6 +5,7 @@ tail curls attach INSIDE existing solid strokes and union seamlessly.
 """
 from __future__ import annotations
 
+import json
 import math
 import sys
 from pathlib import Path
@@ -16,7 +17,8 @@ sys.path.insert(0, str(ROOT / '.deps'))
 from shapely import BufferCapStyle, BufferJoinStyle, union_all
 from shapely.geometry import LineString, Point, Polygon
 
-from brush_engine import smooth_polyline, build_cjk_strokes, cjk_adaptive_radius
+from brush_engine import (smooth_polyline, build_cjk_strokes, cjk_adaptive_radius,
+                          CJK_BASE_R, CJK_R_MIN, CJK_R_MAX)
 
 
 def quad_bez(p0, p1, p2, n=16):
@@ -181,15 +183,15 @@ def tail_wan_extras(geom, strokes, r_char):
         return []
     ex, ey = best
     p0 = (ex - 10, ey - 44)
-    p1 = (ex + 22, ey + 40)
-    p2 = (ex - 28, ey + 112)
+    p1 = (ex + 24, ey + 42)
+    p2 = (ex - 28, ey + 122)
     curve = []
     for i in range(25):
         t = i / 24
         mt = 1 - t
         curve.append((mt * mt * p0[0] + 2 * mt * t * p1[0] + t * t * p2[0],
                       mt * mt * p0[1] + 2 * mt * t * p1[1] + t * t * p2[1]))
-    r_tail = 23.5
+    r_tail = 25.0
     tail = LineString(curve).buffer(r_tail, cap_style=BufferCapStyle.round, join_style=BufferJoinStyle.round, quad_segs=10)
     upper_half = LineString(curve[10:]).buffer(r_tail)
     probe = Point(p0).buffer(78)
@@ -375,6 +377,150 @@ def tail_curl_bottom_right(geom, height=95.0, reach=52.0, r=R_TAIL, y_band=170.0
     return [ls.buffer(r, cap_style=BufferCapStyle.round, join_style=BufferJoinStyle.round, quad_segs=10)]
 
 
+# ---------------------------------------------------------------------------
+# v0.8 Cat Pose Design Language (derived from the hero 「猫」 glyph)
+# ---------------------------------------------------------------------------
+# Signature geometry constants shared by hero 猫 and the whole glyph family.
+POSE_EAR_W = 156.0
+POSE_EAR_APEX = 878.0
+POSE_EAR_TILT = 22.0
+POSE_EAR_R_APEX = 12.0
+POSE_EAR_EMBED = 34.0
+POSE_TAIL_R = 25.5
+POSE_WHISKER_R = 18.0
+
+
+def pose_ears_on_bar(geom, bar_y, centers, apex_y=POSE_EAR_APEX, width=POSE_EAR_W,
+                     tilt=POSE_EAR_TILT, r_apex=POSE_EAR_R_APEX, embed=POSE_EAR_EMBED):
+    """Two plump rounded solid cat ears rooted on a horizontal bar (hero 猫 signature)."""
+    out = []
+    n = len(centers)
+    for i, cx in enumerate(centers):
+        side = -1 if i < n / 2 else 1
+        out.append(cat_ear_shape(cx, bar_y - embed, cx + side * tilt, apex_y,
+                                 width=width, r_apex=r_apex))
+    return out
+
+
+def hero_miao_deco(geom, bounds):
+    """Hero 「猫」：艹 双猫耳 + 田 猫脸右侧两缕弯胡须（犭 卷猫尾在手调骨架内）。"""
+    out = pose_ears_on_bar(geom, 750.0, [525.0, 760.0])
+    for y, sgn in [(318.0, 1.0), (244.0, -1.0)]:
+        line = LineString([(580, y), (1000, y)])
+        inter = geom.intersection(line)
+        items = [inter] if inter.geom_type == 'LineString' else list(getattr(inter, 'geoms', []))
+        ivs = [(g.bounds[0], g.bounds[2]) for g in items if g.geom_type == 'LineString' and g.length > 5]
+        if ivs:
+            x_end = max(ivs)[1]
+            out.append(_stroke_buffer(curved_line((x_end - 26, y), (x_end + 72.0, y + sgn * 17.0), 9.0), POSE_WHISKER_R))
+    return out
+
+
+def miao_cat_deco(geom, bounds):
+    """「喵」与「猫」成套：艹 双猫耳 + 右侧猫胡须。"""
+    out = pose_ears_on_bar(geom, 750.0, [512.0, 756.0])
+    for y, sgn in [(318.0, 1.0), (244.0, -1.0)]:
+        line = LineString([(580, y), (1000, y)])
+        inter = geom.intersection(line)
+        items = [inter] if inter.geom_type == 'LineString' else list(getattr(inter, 'geoms', []))
+        ivs = [(g.bounds[0], g.bounds[2]) for g in items if g.geom_type == 'LineString' and g.length > 5]
+        if ivs:
+            x_end = max(ivs)[1]
+            out.append(_stroke_buffer(curved_line((x_end - 24, y), (x_end + 66.0, y + sgn * 15.0), 8.0), POSE_WHISKER_R))
+    return out
+
+
+def tail_pose_extras(geom, strokes, r_char):
+    """Universal upturned cat-tail tip at the rightmost low stroke terminal."""
+    cands = []
+    for s in strokes:
+        if len(s) < 2:
+            continue
+        ex, ey = s[-1]
+        if ey > 275 or ex < 520:
+            continue
+        cands.append((ex, ey))
+    if not cands:
+        return []
+    ex, ey = max(cands, key=lambda t: (t[0], -t[1]))
+    # Two-tier tail: plump prominent curl where there is room, compact curl otherwise.
+    for reach_bonus, height, r_tail, ov_lim, ov_ratio in (
+        (4.0, 136.0, POSE_TAIL_R, 440, 0.12),
+        (0.0, 122.0, 23.0, 520, 0.14),
+    ):
+        reach = (50.0 if ex > 830 else 62.0) + reach_bonus
+        p0 = (ex - 22.0, ey - 10.0)
+        p1 = (ex + reach, ey + 30.0)
+        p2 = (ex + reach * (0.18 if reach_bonus else 0.22), ey + height)
+        curve = quad_bez(p0, p1, p2, 22)
+        tail = LineString(curve).buffer(r_tail, cap_style=BufferCapStyle.round,
+                                        join_style=BufferJoinStyle.round, quad_segs=10)
+        probe = Point(p0).buffer(66.0)
+        free = tail.difference(probe)
+        overlap = free.intersection(geom).area
+        if overlap > ov_lim or overlap / max(1.0, free.area) > ov_ratio:
+            continue
+        minx, _, maxx, maxy = tail.bounds
+        if maxx > 968 or maxy > 720 or minx < 26:
+            continue
+        return [tail]
+    return []
+
+
+def ear_dots_extras(geom, strokes, r_char):
+    """Pair of top dots / 竹字头 top ticks become plump rounded cat ears."""
+    tops = []
+    for s in strokes:
+        if len(s) < 2:
+            continue
+        xs = [p[0] for p in s]
+        ys = [p[1] for p in s]
+        L = sum(math.hypot(s[k][0] - s[k - 1][0], s[k][1] - s[k - 1][1]) for k in range(1, len(s)))
+        if min(ys) > 620 and max(ys) < 860 and L < 220:
+            tops.append((sum(xs) / len(xs), max(ys), min(xs), max(xs)))
+    if len(tops) != 2:
+        return []
+    tops.sort()
+    l, r = tops
+    if l[2] > 470 or r[3] < 530 or r[0] - l[0] < 180 or r[0] - l[0] > 440:
+        return []
+    apex = min(876.0, max(l[1], r[1]) + 128.0)
+    if apex - max(l[1], r[1]) < 36:
+        return []
+    e1 = cat_ear_shape(l[0], l[1] - 22.0, l[0] - 18.0, apex, width=142.0, r_apex=16.0)
+    e2 = cat_ear_shape(r[0], r[1] - 22.0, r[0] + 18.0, apex - 2.0, width=142.0, r_apex=16.0)
+    if e1.intersection(e2).area > 1.0:
+        return []
+    return [e1, e2]
+
+
+def transform_quan_strokes(strokes):
+    """Stroke-level hero 猫 犭 transformation: curled sitting-cat tail + raised foreleg."""
+    if len(strokes) < 4:
+        return strokes
+    s1 = strokes[1]
+    x0, y0 = s1[0]
+    x1, y1 = s1[-1]
+    if not (130 < x0 < 230 and 560 < y0 < 710 and 140 < x1 < 250 and y1 < 240):
+        return strokes
+    sx = max(0.88, min(1.12, (x1 - 140.0) / 62.0))
+    sy = max(0.90, min(1.10, (y1 - 112.0) / -510.0))
+
+    def adapt(pts):
+        return [(140.0 + (x - 140.0) * sx, 112.0 + (y - 112.0) * sy) for x, y in pts]
+
+    hero = [
+        [(306, 762), (256, 712), (208, 672)],
+        [(208, 672), (246, 558), (270, 432), (266, 286), (230, 176), (174, 130),
+         (126, 148), (108, 192), (130, 238), (178, 244)],
+        [(258, 474), (202, 382), (144, 310)],
+    ]
+    return [adapt(pts) for pts in hero] + list(strokes[3:])
+
+
+QUAN_TRANSFORM_CHARS = frozenset('犯狂狈狗狞狠狡独狭狮狰猜猩猬献猴猾猿')
+
+
 # Modes mapped to characters (explicit, visually verified on production-geometry sheets; v0.7 expanded)
 def _mode_map():
     m = {}
@@ -394,8 +540,15 @@ def _mode_map():
     m['日'] = 'sun_cat'
     m['田'] = 'tian_cat'
     m['酱'] = 'tail_sauce'
-    m['喵'] = 'whisker_miao'
-    m['猫'] = 'whisker_miao'
+    m['喵'] = 'miao_cat'
+    m['猫'] = 'hero_miao'
+    # v0.8 cat-pose modes selected on exact production geometry (data/cat_pose_v08.json)
+    pose_file = ROOT / 'data' / 'cat_pose_v08.json'
+    if pose_file.exists():
+        selected = json.loads(pose_file.read_text(encoding='utf-8'))
+        for mode in ('ear_dots', 'tail_pose'):
+            for ch in selected.get(mode, []):
+                m.setdefault(ch, mode)
     return m
 
 
@@ -435,7 +588,7 @@ def _single_cjk_decorator(mode: str, ch: str, medians=None):
             return tail_curl_bottom_right(geom, height=85.0, reach=46.0, r=29.0, y_band=150.0)
         if mode in ('cao_ears', 'tail_wan') and medians is not None:
             strokes = build_cjk_strokes(medians)
-            r_char = cjk_adaptive_radius(strokes, base_r=46.0, r_min=30.0, r_max=38.5)
+            r_char = cjk_adaptive_radius(strokes, base_r=CJK_BASE_R, r_min=CJK_R_MIN, r_max=CJK_R_MAX)
             if mode == 'cao_ears':
                 return cao_ears_extras(geom, strokes, r_char)
             return tail_wan_extras(geom, strokes, r_char)
@@ -478,6 +631,16 @@ def _single_cjk_decorator(mode: str, ch: str, medians=None):
                     toe_geoms.append(_tr(t, xoff=cx + dx * ss, yoff=cy + dy * ss * 0.90 + ss * 0.02))
                 extras.append(union_all([main_pad] + toe_geoms, grid_size=0.2))
             return extras
+        if mode == 'hero_miao':
+            return hero_miao_deco(geom, bounds)
+        if mode == 'miao_cat':
+            return miao_cat_deco(geom, bounds)
+        if mode in ('tail_pose', 'ear_dots') and medians is not None:
+            strokes = build_cjk_strokes(medians)
+            r_char = cjk_adaptive_radius(strokes, base_r=CJK_BASE_R, r_min=CJK_R_MIN, r_max=CJK_R_MAX)
+            if mode == 'tail_pose':
+                return tail_pose_extras(geom, strokes, r_char)
+            return ear_dots_extras(geom, strokes, r_char)
         if mode == 'whisker_miao':
             out = []
             for y, sgn in [(312.0, 1), (248.0, -1)]:

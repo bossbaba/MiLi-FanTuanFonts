@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Render MiLi-FanTuanFonts v0.7 QA preview images using Pillow (local TTF, no installation)."""
+"""Render MiLi-FanTuanFonts v0.8.1 QA preview images using Pillow (local TTF, no installation)."""
 from __future__ import annotations
 
 import math
@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'src'))
 
 from cat_icons import ICON_META
-from cat_glyph_features import CJK_CAT_MODES
+from cat_glyph_features import CJK_CAT_MODES, QUAN_TRANSFORM_CHARS
 
 TTF = str(ROOT / 'dist' / 'MiLi-FanTuanFonts-Regular.ttf')
 
@@ -69,13 +69,13 @@ def main():
     draw_cat_logo(d, 960, 505, 1.0)
     d.text((960, 715), '萌 喵 酱', font=F(152), fill=ink, anchor='mm')
     d.text((960, 890), '方寸之间 · 字有天地', font=F(84), fill=(86, 80, 78), anchor='mm')
-    d.text((960, 1020), f'软萌传神圆体 · {len(chars_all)} 字全收录 v0.7', font=F(42), fill=(150, 138, 134), anchor='mm')
+    d.text((960, 1020), f'软萌传神圆体 · {len(chars_all)} 字全收录 v0.8.1', font=F(42), fill=(150, 138, 134), anchor='mm')
     im.save(dist / 'preview-hero.png')
 
     # 2. Latin, digits, punctuation and code
     im = Image.new('RGB', (2100, 1350), (255, 255, 255))
     d = ImageDraw.Draw(im)
-    d.text((70, 40), 'MiLi-FanTuanFonts v0.7 — Original Rounded Latin / Digits / Punctuation', font=F(36), fill=soft)
+    d.text((70, 40), 'MiLi-FanTuanFonts v0.8.1 — Original Rounded Latin / Digits / Punctuation', font=F(36), fill=soft)
     rows = [
         ('ABCDEFGHIJKLMNOPQRSTUVWXYZ', 112),
         ('abcdefghijklmnopqrstuvwxyz', 112),
@@ -101,7 +101,7 @@ def main():
     cell = 42
     im = Image.new('RGB', (cols * cell + 60, rows_n * cell + 100), (255, 255, 255))
     d = ImageDraw.Draw(im)
-    d.text((30, 22), f'MiLi-FanTuanFonts v0.7 — All {len(chars)} Simplified CJK Glyphs (Grade-1 3500 + 41 extras)', font=F(30), fill=soft)
+    d.text((30, 22), f'MiLi-FanTuanFonts v0.8.1 — All {len(chars)} Simplified CJK Glyphs (Grade-1 3500 + 41 extras)', font=F(30), fill=soft)
     f_grid = F(29)
     for idx, ch in enumerate(chars):
         r, c = divmod(idx, cols)
@@ -114,7 +114,7 @@ def main():
     # 4. Text & mixed script showcase
     im = Image.new('RGB', (1960, 1120), bg)
     d = ImageDraw.Draw(im)
-    d.text((70, 40), f'MiLi-FanTuanFonts v0.7 文案与混排测试（官方一级 3500 字全收录 · 共 {len(chars)} 汉字）', font=_sf(36), fill=soft)
+    d.text((70, 40), f'MiLi-FanTuanFonts v0.8.1 文案与混排测试（官方一级 3500 字全收录 · 共 {len(chars)} 汉字）', font=_sf(36), fill=soft)
     lines = [
         '萌喵酱，今天也要元气满满！猫咪软软糯糯最可爱。',
         '冬天喝杯热奶茶，吃一口草莓蛋糕和苹果冰淇淋。',
@@ -125,7 +125,7 @@ def main():
         assert_covered(ln, cmap)
     for i, ln in enumerate(lines):
         d.text((80, 125 + i * 132), ln, font=F(70), fill=ink)
-    mix = '中 English 123：猫咪 paws = 4；MiLi-FanTuanFonts v0.7 Q o O (≧▽≦)'
+    mix = '中 English 123：猫咪 paws = 4；MiLi-FanTuanFonts v0.8.1 Q o O (≧▽≦)'
     assert_covered(mix, cmap)
     d.text((80, 655), mix, font=F(48), fill=(80, 92, 150))
     py_demo = 'māo miāo 猫咪拼音：mā má mǎ mà lǜ ǖ ǘ ǚ ǜ ①②③④⑤⑩⑳'
@@ -156,6 +156,10 @@ def render_cat_extras():
         return ''.join(ch for ch in chars if CJK_CAT_MODES.get(ch) in modes)
 
     groups = [
+        ('英雄字形「猫」母版（犭 卷猫尾 + 艹 实心猫耳 + 田 猫脸胡须）', '猫喵狗狮猴猜独狭狈'),
+        ('犭 旁卷猫尾（沿用「猫」字左半蜷坐猫尾骨架）', ''.join(ch for ch in chars if ch in QUAN_TRANSFORM_CHARS)),
+        ('竹字头 / 两点猫耳（顶部成对点撇化作圆润猫耳）', group_chars('ear_dots')),
+        ('右下普适上翘猫尾尖（笔画末端自然上卷，零碰撞筛选）', group_chars('tail_pose')),
         ('囗框猫耳 + 两侧弯胡须（外框变猫圆脸）', group_chars('frame')),
         ('宝盖 / 穴 / 冖 头顶圆润猫耳（宀 点化作眉间小绒球）', group_chars('roof')),
         ('草字头猫耳（艹 两竖化作圆润猫耳，下方字形不受挤压）', group_chars('cao_ears')),
@@ -173,12 +177,12 @@ def render_cat_extras():
     for s_cs in show_lists:
         rows = math.ceil(len(s_cs) / cols) if s_cs else 1
         heights.append(62 + rows * chh + 26)
-    small_rows = math.ceil(len(CJK_CAT_MODES) / 40)
+    all_cat_set = set(CJK_CAT_MODES.keys()) | QUAN_TRANSFORM_CHARS
+    small_rows = math.ceil(len(all_cat_set) / 40)
     total_h = 110 + sum(heights) + 150 + small_rows * 56 + 60
     im = Image.new('RGB', (2040, total_h), bg)
     d = ImageDraw.Draw(im)
-    n_cat = sum(1 for ch in chars if ch in CJK_CAT_MODES)
-    d.text((60, 30), f'MiLi-FanTuanFonts v0.7 — {len(CJK_CAT_MODES)} 个汉字原生内置猫耳 / 胡须 / 猫尾 / 爪印（直接打字即有）', font=_sf(38), fill=ink)
+    d.text((60, 30), f'MiLi-FanTuanFonts v0.8.1 — {len(all_cat_set)} 个汉字原生内置猫咪姿态（猫耳 / 胡须 / 猫尾 / 爪印，直接打字即有）', font=_sf(38), fill=ink)
     y = 105
     for (title, cs), s_cs, gh in zip(groups, show_lists, heights):
         suffix = f'（共 {len(cs)} 字，卡片展示前 {len(s_cs)} 字；下方 28px 行列出全部）' if cs and len(cs) > len(s_cs) else f'（{len(cs) if cs else 2} 字/组）'
@@ -197,7 +201,7 @@ def render_cat_extras():
 
     d.line([(60, y + 6), (1980, y + 6)], fill=(232, 220, 214), width=2)
     d.text((60, y + 24), '原生猫字 28px 小字号实测（全部原生猫字逐行列出，缩放后依然字字清晰可辨）：', font=_sf(26), fill=soft)
-    all_cat = ''.join(sorted(CJK_CAT_MODES.keys(), key=lambda c: ord(c)))
+    all_cat = ''.join(sorted(all_cat_set, key=lambda c: ord(c)))
     for r in range(small_rows):
         d.text((65, y + 72 + r * 56), all_cat[r * 40:(r + 1) * 40], font=F(28), fill=ink)
     im.save(dist / 'preview-glyph-cat-features.png')
@@ -210,7 +214,7 @@ def render_cat_extras():
     total_icon_h = pu_top + 70 + pua_rows * 80 + 40
     im = Image.new('RGB', (2040, total_icon_h), bg)
     d = ImageDraw.Draw(im)
-    d.text((60, 26), f'MiLi-FanTuanFonts v0.7 — {n_icons} 枚原创猫咪图标（U+E000–E021，末两枚为米粒/饭团专属，支持 dlig）', font=_sf(36), fill=ink)
+    d.text((60, 26), f'MiLi-FanTuanFonts v0.8.1 — {n_icons} 枚原创猫咪图标（U+E000–E021，末两枚为米粒/饭团专属，支持 dlig）', font=_sf(36), fill=ink)
     for i, (cp, label, trig) in enumerate(ICON_META):
         r, c = divmod(i, 8)
         x, y = 45 + c * 248, 96 + r * 308
@@ -244,7 +248,7 @@ def render_cat_extras():
     total_h = 170 + blocks_h + 95 + km_rows * 148 + 120 + 560
     im = Image.new('RGB', (W, total_h), bg)
     d = ImageDraw.Draw(im)
-    d.text((60, 30), 'MiLi-FanTuanFonts v0.7 — 全角字符 · 拼音声调 · 带圈数字 · 颜文字符号库', font=_sf(40), fill=ink)
+    d.text((60, 30), 'MiLi-FanTuanFonts v0.8.1 — 全角字符 · 拼音声调 · 带圈数字 · 颜文字符号库', font=_sf(40), fill=ink)
     d.text((60, 98), '所有符号严格分半角 0.5em / 全角 1em 两档等宽，直接输入 Unicode 即可显示，颜文字无需任何连字。', font=_sf(25), fill=soft)
 
     y = 165

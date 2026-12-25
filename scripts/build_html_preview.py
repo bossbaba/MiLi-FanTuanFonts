@@ -12,7 +12,7 @@ import sys
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / 'src'))
 from cat_icons import ICON_META as CAT_ICON_META
-from cat_glyph_features import CJK_CAT_MODES
+from cat_glyph_features import CJK_CAT_MODES, QUAN_TRANSFORM_CHARS
 
 ICONS_META = [{'cp': cp, 'name': name, 'trig': trig} for cp, name, trig in CAT_ICON_META]
 OUT = ROOT / 'cat-mono-preview.html'
@@ -64,7 +64,7 @@ def main():
         ''.join(chr(cp) for cp in range(0xFF41, 0xFF5B))
     assert all(ord(c) in cmap_set or c == ' ' for c in fw_show)
 
-    cat_chars = ''.join(ch for ch in chars if ch in CJK_CAT_MODES)
+    cat_chars = ''.join(ch for ch in chars if ch in CJK_CAT_MODES or ch in QUAN_TRANSFORM_CHARS)
 
     (ROOT / 'dist' / 'MiLi-FanTuanFonts.css').write_text(
         "@font-face {\n  font-family: 'MiLi-FanTuanFonts';\n  src: url('./MiLi-FanTuanFonts-Regular.woff2') format('woff2'),\n"
@@ -100,6 +100,12 @@ def main():
         '__TAIL_WAN_COUNT__': str(sum(1 for m in CJK_CAT_MODES.values() if m == 'tail_wan')),
         '__SHOW_CAO__': ' '.join([ch for ch in chars if CJK_CAT_MODES.get(ch) == 'cao_ears'][:32]),
         '__SHOW_TAIL_WAN__': ' '.join([ch for ch in chars if CJK_CAT_MODES.get(ch) == 'tail_wan'][:32]),
+        '__EAR_DOTS_COUNT__': str(sum(1 for m in CJK_CAT_MODES.values() if m == 'ear_dots')),
+        '__TAIL_POSE_COUNT__': str(sum(1 for m in CJK_CAT_MODES.values() if m == 'tail_pose')),
+        '__QUAN_COUNT__': str(len(QUAN_TRANSFORM_CHARS)),
+        '__SHOW_EAR_DOTS__': ' '.join([ch for ch in chars if CJK_CAT_MODES.get(ch) == 'ear_dots'][:32]),
+        '__SHOW_TAIL_POSE__': ' '.join([ch for ch in chars if CJK_CAT_MODES.get(ch) == 'tail_pose'][:32]),
+        '__SHOW_QUAN__': ' '.join(ch for ch in chars if ch in QUAN_TRANSFORM_CHARS),
     }
     for k, v in replacements.items():
         html = html.replace(k, v)
@@ -112,7 +118,7 @@ TEMPLATE = r'''<!DOCTYPE html>
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>MiLi-FanTuanFonts v0.7 — 一级字猫元素大扩充 · 密字不糊 · 米粒饭团专属彩蛋</title>
+<title>MiLi-FanTuanFonts v0.8.1 — 「猫」字英雄字形 · 大多数字形猫咪姿态升级 · 米粒饭团专属彩蛋</title>
 <style>
 @font-face {
   font-family: 'MiLi-FanTuanFonts';
@@ -234,7 +240,7 @@ footer { text-align: center; color: var(--sub); font-size: 13px; margin-top: 30p
 <div class="wrap">
   <header class="top">
     <div>
-      <h1>MiLi-FanTuanFonts<span class="badge">猫元素扩充版 v0.7 · 官方一级 596 字自带猫元素</span></h1>
+      <h1>MiLi-FanTuanFonts<span class="badge">猫咪姿态版 v0.8.1 · 超六成汉字自带猫元素</span></h1>
       <div class="sub">共 __CJK_COUNT__ 个简体汉字（官方一级字表 3500 字 100% 收录 + __EXTRAS_COUNT__ 个萌系补充字）+ __CAT_COUNT__ 字原生猫元素 + 拼音声调 + 带圈数字 + __ICON_COUNT__ 枚猫咪图标 · 未安装到系统</div>
     </div>
     <div class="links">
@@ -258,17 +264,17 @@ footer { text-align: center; color: var(--sub); font-size: 13px; margin-top: 30p
         </svg>
         <div class="hero-main">萌 喵 酱</div>
         <div class="hero-sub">方寸之间 · 字有天地</div>
-        <div class="hero-tag">官方一级 3500 全收录 · 596 字原生猫元素 v0.7</div>
+        <div class="hero-tag">官方一级 3500 全收录 · __CAT_COUNT__ 字猫咪姿态 v0.8.1</div>
       </div>
     </div>
     <div class="card" style="margin-bottom:0">
-      <h2>v0.7 优化了什么（猫元素大扩充，可爱传神且密处不糊）</h2>
-      <p class="note">把早期「传神」A 方向的笔意肉感正式融入全库，同时升级猫耳造型、拼音细节与颜文字覆盖。</p>
+      <h2>v0.8.1 升级了什么（以「猫」字为母版，大多数字形按猫咪可爱姿态绘制）</h2>
+      <p class="note">先创意重绘英雄字形「猫」，再把它的猫耳、卷尾与胡须设计语言系统化推广到全字库。</p>
       <div class="spec-list">
-        <div class="spec-item"><b>笔触有肉感、更传神</b>：全库汉字改用柔和笔压调制笔刷（横画微扬微弧、撇画渐细出锋、捺画舒展有脚），22 个签名级字换上手调灵动骨架，28px 小字号依然清晰。</div>
+        <div class="spec-item"><b>英雄字形「猫」</b>：左「犭」化作蜷坐小猫的圆润上卷猫尾，右「艹」两竖由一对饱满圆润实心猫耳接替，「田」为猫脸并配两缕弯胡须；「喵」同步成套升级。</div>
+        <div class="spec-item"><b>大多数字形自带猫咪姿态：597 → __CAT_COUNT__ 个（约 62%）</b>：把「猫」字的姿态语言拆成可复用组件——「犭」卷猫尾 __QUAN_COUNT__ 字（狗 狮 猴 猜 独 狈…）、竹字头/两点猫耳 __EAR_DOTS_COUNT__ 字（第 等 前 羊 姜…）、右下普适上翘猫尾尖 __TAIL_POSE_COUNT__ 字，加上 v0.7 的草字耳 __CAO_COUNT__、乚卷尾 __TAIL_WAN_COUNT__、宝盖耳 __ROOF_COUNT__、走之尾 __TAIL_RIGHT_COUNT__，均以生产级几何筛选（零碰撞、零缩放、零糊字）。</div>
+        <div class="spec-item"><b>笔触有肉感、更传神</b>：全库汉字沿用柔和笔压调制笔刷（横画微扬微弧、撇画渐细出锋、捺画舒展有脚），22 个签名级字换上手调灵动骨架，28px 小字号依然清晰。</div>
         <div class="spec-item"><b>v0.6.1 密字防糊升级</b>：按每笔平行拥挤度为每个汉字分配统一笔宽（简单字圆润饱满、密字自动收细），并缩小内角圆角切角，让「客 容 宫 官 蜜 窗 寒 寨」的「口」和内部白缝全部打开；实测 28px 下墨量占比降约 21%、内部白孔面积增约 29%，且轮廓自交清零。</div>
-        <div class="spec-item"><b>猫耳升级：圆润实心猫耳</b>：告别细线"V 形天线耳"，外框与「口 日 田」换上圆耳尖实心猫耳；宝盖头双耳齐平、点笔化作眉间小绒球。</div>
-        <div class="spec-item"><b>v0.7 原生猫元素大扩充：132 → __CAT_COUNT__ 个</b>：官方一级 3500 中自带猫元素的字从 131 个提升到 <b>596 个（约 17%）</b>——新增「草字头两竖变猫耳」__CAO_COUNT__ 字、「右下 乚 钩卷猫尾」__TAIL_WAN_COUNT__ 字，宝盖/穴猫耳补至 __ROOF_COUNT__ 字、走之猫尾补至 __TAIL_RIGHT_COUNT__ 字；部分字同时带「猫耳 + 卷尾」。未加猫的字与 v0.6.1 完全一致、零改动。</div>
         <div class="spec-item"><b>西文等重与拼音精修</b>：西文笔画加粗至与汉字视觉等重，「Q」尾巴变卷猫尾；拼音声调改用独立细笔刷，<span class="catfont">ǖ ǘ ǚ ǜ</span> 声调不再与双点相碰；「。」恢复清晰空心圆。</div>
         <div class="spec-item"><b>颜文字与可爱符号大扩充</b>：新增 45 个常用颜文字零件（<span class="catfont">´ • ◕ ◡ ‿ ✧ ✦ ✿ ❀ ☀ ☁ ☂ ☃ ☽ ☾ ヽ ヾ ฅ ๑ ∀</span> 等），24 组热门颜文字 100% 本字体直接显示、零系统回退。</div>
         <div class="spec-item"><b>严格等宽零越界</b>：共 __CMAP_COUNT__ 个编码字符、__GLYPH_COUNT__ 个字形，所有 advance 严格为 500 或 1000，3541 个汉字轮廓互不重复。</div>
@@ -355,6 +361,10 @@ footer { text-align: center; color: var(--sub); font-size: 13px; margin-top: 30p
       <div class="cat-row"><span class="cat-label">走之 / 底部猫尾巴（__TAIL_RIGHT_COUNT__ 字）</span><span class="catfont cat-demo">__SHOW_TAIL_RIGHT__</span><span class="cat-note">底部右端上翘成软尾巴</span></div>
       <div class="cat-row"><span class="cat-label">乚 弯钩卷猫尾（__TAIL_WAN_COUNT__ 字）</span><span class="catfont cat-demo">__SHOW_TAIL_WAN__</span><span class="cat-note">右下钩尖上卷成猫尾；展示前 32 字，点下方「带猫元素」看全部</span></div>
       <div class="cat-row"><span class="cat-label">巴 / 乚 卷猫尾（__TAIL_BA_COUNT__ 字）</span><span class="catfont cat-demo">__SHOW_TAIL_BA__</span><span class="cat-note">含「饭」字专属猫尾卷</span></div>
+      <div class="cat-row" style="background:#fff3e8"><span class="cat-label">英雄字形「猫」母版</span><span class="catfont cat-demo" style="font-size:68px">猫 喵 狗 狮 猴 猜 独 狭</span><span class="cat-note">犭 卷猫尾 + 艹 实心猫耳 + 田 猫脸胡须，全库猫咪姿态的设计基准</span></div>
+      <div class="cat-row"><span class="cat-label">犭 旁卷猫尾（__QUAN_COUNT__ 字）</span><span class="catfont cat-demo">__SHOW_QUAN__</span><span class="cat-note">直接沿用「猫」字左半蜷坐猫尾骨架</span></div>
+      <div class="cat-row"><span class="cat-label">竹字头 / 两点猫耳（__EAR_DOTS_COUNT__ 字）</span><span class="catfont cat-demo">__SHOW_EAR_DOTS__</span><span class="cat-note">顶部成对点撇化作圆润猫耳；展示前 32 字</span></div>
+      <div class="cat-row"><span class="cat-label">右下普适上翘猫尾尖（__TAIL_POSE_COUNT__ 字）</span><span class="catfont cat-demo">__SHOW_TAIL_POSE__</span><span class="cat-note">笔画末端自然上卷成猫尾，生产几何零碰撞；展示前 32 字</span></div>
       <div class="cat-row"><span class="cat-label">猫爪肉球 &amp; 胡须框 &amp; 田胡须</span><span class="catfont cat-demo">口 日 田 酱 喵 猫</span><span class="cat-note">「口」抱肉球，「日」「田」猫耳胡须，「酱」底尾，「喵 猫」田旁胡须</span></div>
       <div class="cat-row" style="background:#fbf0eb"><span class="cat-label">字母猫咪化</span><span class="catfont cat-demo" style="font-size:64px">o O Q &nbsp; meow meow</span><span class="cat-note">o / O 圆润猫耳 + 小猫脸，Q 卷猫尾</span></div>
     </div>
@@ -392,7 +402,7 @@ footer { text-align: center; color: var(--sub); font-size: 13px; margin-top: 30p
     <div class="spec-list">
       <div class="spec-item"><b>预览网页</b>：本页（cat-mono-preview.html）内嵌 WOFF2，双击即可离线打开。「传神」方向 A/B/C 小样在 <a href="spirit-compare.html">spirit-compare.html</a>。</div>
       <div class="spec-item"><b>手动安装（可选）</b>：双击 <code>dist/MiLi-FanTuanFonts-Regular.ttf</code> 用 macOS「字体册」安装；或运行 <code>bash scripts/install_macos.sh</code>（只安装 MiLi-FanTuanFonts 一个字体，绝不触碰其他字体）。</div>
-      <div class="spec-item"><b>许可证</b>：汉字笔画中心线骨架数据来自 hanzi-writer-data / Make Me a Hanzi（Arphic Public License），所有可见轮廓均为本项目全新生成。字体整体按 Arphic Public License 发布，原版许可证见 <code>ARPHICPL.TXT</code>；2026-12-25 扩充至 3541 汉字及 v0.6 肉感笔触、v0.6.1 自适应笔宽与 v0.7 猫元素扩充修改声明已写入字体 name 表。</div>
+      <div class="spec-item"><b>许可证</b>：汉字笔画中心线骨架数据来自 hanzi-writer-data / Make Me a Hanzi（Arphic Public License），所有可见轮廓均为本项目全新生成。字体整体按 Arphic Public License 发布，原版许可证见 <code>ARPHICPL.TXT</code>；2026-12-25 扩充至 3541 汉字及 v0.6 肉感笔触、v0.6.1 自适应笔宽、v0.7 猫元素扩充与 v0.8.1 猫咪姿态升级修改声明已写入字体 name 表。</div>
     </div>
   </section>
 

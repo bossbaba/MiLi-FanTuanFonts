@@ -27,7 +27,7 @@ YIJI = [ln.strip() for ln in (ROOT / 'data' / 'yiji_3500.txt').read_text(encodin
 def prod_base_params(ch, medians):
     strokes = build_cjk_strokes(medians)
     r_char = cjk_adaptive_radius(strokes, base_r=46.0, r_min=30.0, r_max=38.5)
-    c_cut = max(20.0, r_char * 0.86)
+    c_cut = max(20.0, r_char * 1.20)
     return strokes, r_char, c_cut
 
 

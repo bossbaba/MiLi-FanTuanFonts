@@ -22,11 +22,14 @@ from fontTools.pens.ttGlyphPen import TTGlyphPen
 from fontTools.ttLib import TTFont
 from fontTools.agl import UV2AGL
 
-from brush_engine import contours_from_strokes, contours_from_geom, build_cjk_strokes, make_notdef_contours, cjk_adaptive_radius
+from brush_engine import (contours_from_strokes, contours_from_geom, build_cjk_strokes,
+                          make_notdef_contours, cjk_adaptive_radius,
+                          CJK_BASE_R, CJK_R_MIN, CJK_R_MAX)
 from latin_defs import all_latin
 from symbol_defs import all_extra_chars, FULLWIDTH_ASCII_SET, SYMBOL_ONLY_SET, PINYIN_SET, circled_number_geoms
 from cat_icons import build_icons, ICON_NAMES, LIGATURES
-from cat_glyph_features import cjk_decorator, latin_decorator, CJK_CAT_MODES
+from cat_glyph_features import (cjk_decorator, latin_decorator, CJK_CAT_MODES,
+                                QUAN_TRANSFORM_CHARS, transform_quan_strokes)
 from custom_cjk import CUSTOM_CJK
 from fontTools.feaLib.builder import addOpenTypeFeaturesFromString
 
@@ -34,8 +37,8 @@ UPM = 1000
 CJK_ADV = 1000
 LATIN_ADV = 500
 
-# Brush parameters for the signature Cat Mono look (v0.6 weight-balanced)
-CJK_R = 46.0
+# Brush parameters for the signature Cat Mono look (v0.8.1 plumper sparse/medium glyphs)
+CJK_R = CJK_BASE_R
 LATIN_R = 44.5
 
 
@@ -65,15 +68,17 @@ def worker(task):
     if kind == 'cjk':
         if key in CUSTOM_CJK:
             strokes = CUSTOM_CJK[key]
-            r_char = cjk_adaptive_radius(strokes, base_r=CJK_R, r_min=34.0, r_max=38.5)
+            r_char = cjk_adaptive_radius(strokes, base_r=CJK_BASE_R, r_min=34.0, r_max=39.5)
             sim_tol = 5.0
             c_cut = max(30.0, min(100.0, r_char * 2.3))
             c_strength = 0.55
         else:
             strokes = build_cjk_strokes(payload['medians'])
-            r_char = cjk_adaptive_radius(strokes, base_r=CJK_R, r_min=30.0, r_max=38.5)
+            if key in QUAN_TRANSFORM_CHARS:
+                strokes = transform_quan_strokes(strokes)
+            r_char = cjk_adaptive_radius(strokes, base_r=CJK_BASE_R, r_min=CJK_R_MIN, r_max=CJK_R_MAX)
             sim_tol = 4.5
-            c_cut = max(20.0, r_char * 0.86)
+            c_cut = max(20.0, r_char * 1.20)
             c_strength = 0.85
         contours, bounds = contours_from_strokes(
             strokes, base_r=r_char, simplify_tol=sim_tol, corner_cut=c_cut,
@@ -229,15 +234,17 @@ def main():
         'v0.6 refinement 2026-12-25: gentle pressure-modulated brush for expressive strokes, plump rounded solid cat ears, '
         f'{len(CJK_CAT_MODES)} native cat-feature CJK glyphs (596 of official Grade-1 3500; grass-radical cat ears, 乚 hook tail curls, roof/frame ears & tails), '
         'plus bespoke Mili (U+E020) and Fantuan (U+E021) cat icons for two golden shaded cats. '
-        'v0.6.1 legibility pass: crowding-aware per-glyph stroke weight and counter-preserving corner fillets; v0.7 cat-element expansion across Grade-1 3500. '
-        'so dense CJK glyphs keep open counters and clean inner white channels. '
+        'v0.6.1 legibility pass: crowding-aware per-glyph stroke weight and counter-preserving corner fillets; v0.7 cat-element expansion across Grade-1 3500; '
+        'v0.8 cat-pose upgrade: hero 「猫」 glyph with sitting-cat curled 犭 tail, plump 艹 ears and whiskers as the design master, '
+        'generalized to a majority of characters via unified upturned cat-tail tips, paired-dot/竹字头 cat ears and 犭 radical curled-tail skeletons; '
+        'v0.8.1 polish: plumper round terminals on sparse/medium glyphs, rounder corner fillets, and more prominent cat ears/tails while dense counters stay open. '
         'MiLi-FanTuanFonts is an original family name and not an Arphic reserved font name.'
     )
     license_str = (
         'Distributed as a whole under the ARPHIC PUBLIC LICENSE (see ARPHICPL.TXT, unaltered). '
         'Modifications made 2026-12-24 and 2026-12-25: rounded-monoline outline synthesis from skeleton medians, '
         f'custom brush terminals, original Latin/digits/punctuation/symbols/pinyin/circled numbers, {len(chars)} CJK coverage and monospace metrics; '
-        'v0.6 soft-pressure brush synthesis, v0.6.1 adaptive CJK stroke weight and v0.7 expanded native cat features. '
+        'v0.6 soft-pressure brush synthesis, v0.6.1 adaptive CJK stroke weight, v0.7 expanded native cat features, v0.8 majority cat-pose upgrade and v0.8.1 roundness polish. '
         'NO WARRANTY. Freely redistributable and modifiable under ARPHICPL.TXT terms.'
     )
     fb.setupNameTable({
@@ -245,11 +252,11 @@ def main():
         'styleName': 'Regular',
         'fullName': 'MiLi-FanTuanFonts Regular',
         'psName': 'MiLi-FanTuanFonts-Regular',
-        'version': 'Version 0.7',
+        'version': 'Version 0.8.1',
         'manufacturer': 'MiLi-FanTuanFonts Project',
         'copyright': copyright_str + f' Includes {n_icons} original Cat Mono icons at {icon_range_str}.',
         'licenseDescription': license_str,
-        'uniqueFontIdentifier': '1.000;MLFT;MiLi-FanTuanFonts-Regular;0.7',
+        'uniqueFontIdentifier': '1.000;MLFT;MiLi-FanTuanFonts-Regular;0.8.1',
     })
     fb.setupOS2(
         sTypoAscender=880, sTypoDescender=-235, sTypoLineGap=0,

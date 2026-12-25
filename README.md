@@ -1,4 +1,4 @@
-# MiLi-FanTuanFonts — 原创软萌传神猫咪等宽体（官方一级 3500 全收录 · v0.7 猫元素大扩充版）
+# MiLi-FanTuanFonts — 原创软萌传神猫咪等宽体（官方一级 3500 全收录 · v0.8.1 圆润肉感优化版）
 
 > 字体家族名（Font Family / CSS `font-family`）：`MiLi-FanTuanFonts`（原名 Cat Mono，现已全面更名）。
 
@@ -18,7 +18,7 @@ cat-mono-preview.html
 - **「米粒 & 饭团 · 专属定制彩蛋」专区**：一键看「米粒 饭团」在 dlig 开关下变专属小猫图标，一键插入/复制两枚专属图标。
 - 支持自由打字测试、8 组预设句子（含米粒饭团、颜文字、拼音、暗号）、字号/行高调节、深色底、0.5em 半格参考线。
 - **24 组热门颜文字 + 34 枚猫咪图标**一键插入/复制（全部颜文字经 `cmap` 断言 100% 本字体覆盖，零系统字体回退）。
-- **全量 3541 汉字网格分类筛选**（全部 / 官方一级 3500 / 萌系补充 41 / 原精选 300 / 带猫元素 132）与单字搜索。
+- **全量 3541 汉字网格分类筛选**（全部 / 官方一级 3500 / 萌系补充 41 / 原精选 300 / 带猫元素 2160）与单字搜索。
 - 未收录字符显示 **小猫脸 `.notdef` 彩蛋**并实时列出。
 
 早期「传神」A/B/C 小样仍单独存档在 **`spirit-compare.html`**。其中 **A 方向的肉感笔压与圆润实心猫耳已正式融入 v0.6 正式版**（B/C 的内嵌表情在 30px 下易糊、整体歪头影响代码对齐，故未采用）。
@@ -34,7 +34,48 @@ cat-mono-preview.html
 
 专属海报：`dist/preview-mili-fantuan.png`。
 
-## v0.7 原生猫咪元素大扩充（官方一级 596 字自带猫元素）
+## v0.8.1 圆润肉感与猫姿态辨识度优化
+
+针对「大多数字形已带猫元素，但常用字偏细、猫耳与猫尾在小字号下辨识度不够」做的整体打磨：
+
+1. **稀疏/中等字加粗加圆**：`CJK_BASE_R` 46 → **52**、`CJK_R_MAX` 38.5 → **46**，`r_len` 基数 41.5 → **45.5**；非手调字 `corner_cut` 系数 `0.86·r` → **`1.20·r`**，外角更圆润、内白反而更通畅。拥挤度公式 `r_sp = p_eff/3.05` 保持不变，因此密字笔宽仍由拥挤度决定，**未被加粗**。
+2. **猫姿态更醒目**：`tail_pose` 采用双档尾巴——空间允许时用 `r=25.5、高 136` 的饱满上卷猫尾，否则回退 `r=23、高 122` 的紧凑款；`ear_dots` 猫耳加宽至 142、抬高 128；`hero_miao / miao_cat` 猫耳加宽至 156、耳尖更挺（r_apex 12）、胡须加粗至 18；`tail_wan` 钩尾加粗至 25、加高至 122。全部按生产几何重新筛选，零碰撞、零缩放。
+3. **28px 实测对比（相对 v0.8）**：
+   - 密字 15 字（`客容宫官蜜窗寒寨瞩疆漏醒翻纯道`）：墨量 **+0.2%**、内白 **−0.4%**（几乎无变化，不糊）；
+   - 常用字 20 字（`的一是不了在人有我他这个们中来上大为和`）：墨量 **+11.8%**（更圆润饱满）、内白 **+18.9%**（转角更净）。
+4. **QA**：Version 0.8.1，cmap 3907 / 字形 3908，3541 汉字轮廓哈希唯一、自交环 0、越界 0、advance 严格 500/1000；`hb-shape` dlig 与拼音通过；自带猫元素汉字 **2160 个（61.0%，官方一级 2136/3500）**，仍为大多数。v0.8 备份在 `CatMono/.qa/v08_backup/`。
+
+## v0.8 「猫」字英雄字形与大多数字形猫咪姿态升级
+
+以「**大部分字形需要按猫咪的可爱姿态绘制**」为目标，先创意重绘英雄字形「猫」，再把它拆解为可复用的猫咪姿态设计语言，推广到全字库：
+
+### 1. 英雄字形「猫」（《猫》字母版）
+
+| 部位 | 设计 |
+| --- | --- |
+| 左「犭」 | 蜷坐小猫的圆润身背 + 底部上卷的软猫尾尖（手调骨架 `CUSTOM_CJK['猫']`，与「狗 狮 猴 猜 独 狈…」的犭旁共享同一姿态） |
+| 右「艹」 | 两竖由一对饱满圆润的**实心猫耳**接替（`hero_miao` 装饰器，耳尖微外倾、耳根深扎横画） |
+| 右「田」 | 圆角猫脸 + 右侧两缕弯胡须；「喵」同步成套升级（`miao_cat`） |
+
+整体保持「猫」字结构与严格 1000 等宽，28px 小字号下猫耳、卷尾、胡须均可辨认，不往小内孔塞五官、不糊。
+
+### 2. 姿态组件推广：597 → 2197 字（占全库 62.0%，官方一级 3500 中 2173 字 / 62.1%）
+
+| v0.8 新增模式 | 字数 | 设计方式 |
+| --- | --- | --- |
+| `tail_pose` 右下普适上翘猫尾尖 | **1523** | 取每字最右下低位笔画终端，自然上卷成猫尾尖（r=23）；以生产笔刷几何逐字验证，零碰撞、零 auto-fit 缩放（≥0.96）、零糊 |
+| `ear_dots` 竹字头 / 两点猫耳 | **60** | 顶部成对短点撇化作圆润实心猫耳（第 等 前 羊 姜 曾 算 管…） |
+| `transform_quan_strokes` 犭旁卷猫尾 | **18** | 骨架级改造 犭 三笔为「猫」字同款蜷坐卷尾 + 抬起前肢（狗 狮 猴 猜 独 狈 犯 狂 狠 狡 狭 狰 猩 猬 献 猾 猿 狞） |
+
+与 v0.7 的草字耳（123）、乚卷尾（312）、宝盖耳（77）、走之尾（67）、囗框/口日田胡须爪印等叠加，共 **2197 个汉字自带猫咪姿态**（`cat_glyph_features.py` + `data/cat_pose_v08.json`）。选择逻辑可运行 `scripts/select_cat_pose.py` 复现。
+
+### 3. 升级后 QA
+
+- 轮廓哈希 3541 个汉字**唯一**；无效/自交轮廓环 **0**；横向/纵向越界 **0**；advance 严格 500/1000、`post.isFixedPitch=1`。
+- cmap 3907、字形 3908；`hb-shape` 验证 `米粒`/`饭团` dlig 暗号与 `mā má mǎ mà / ǖ ǘ ǚ ǜ` 拼音均正确成形。
+- TTF 约 1.94 MB，WOFF2 约 1.06 MB；版本 `Version 0.8`；默认仍未安装到 `~/Library/Fonts`。
+
+## v0.7 原生猫咪元素大扩充（官方一级 596 字自带猫元素，v0.8 基线）
 
 针对「官方一级 3500 尽量添加猫咪元素」的需求，在坚持**字内原生融合、不进字内挤白孔、28px 小字不糊**的前提下，把自带猫元素的汉字从 132 扩到 **597 个**，其中**官方一级 3500 收录 596 个（占比从 3.7% 提升到 17.0%）**：
 
@@ -69,7 +110,7 @@ cat-mono-preview.html
 | 项目 | v0.5 | v0.6 |
 | --- | --- | --- |
 | 简体汉字 | 3541（一级 3500 全收录 + 41 补充） | **3541 保持不变**（`金 渐 层 米 粒 饭 团` 全部覆盖） |
-| 原生内置猫元素的汉字 | 62（v0.6 为 132） | **597**（v0.7 扩充；官方一级 3500 中占 **596** 个，含草字耳 123、乚卷尾 312、补宀与补辶等） |
+| 原生内置猫元素的汉字 | 62（v0.6 为 132） | **597**（v0.7 基线；v0.8.1 已升级至 **2160**，官方一级 3500 中 2136 字） |
 | 原创猫咪图标（PUA） | 32（`U+E000–E01F`） | **34**（`U+E000–E021`，末两枚为米粒/饭团专属） |
 | 新增颜文字/可爱装饰符号 | 0 | **45 个**（`´ • ¨ ¯ ¬ ε φ π ∀ ∇ √ ✧ ✦ ✿ ❀ ☀ ☁ ☂ ☃ ☽ ☾ ◕ ◡ ◠ ⌒ ‿ ヽ ヾ ー ￣ 〃 〇 つ っ づ ゆ ฅ ๑ و ʃ ƪ` 等） |
 | 笔刷 | 均匀等宽线刷（CJK R=46.5，Latin R=41.0） | **CJK 柔和笔压调制**（R=46.0）+ **Latin 视觉等重加粗**（R=44.5） |
@@ -122,7 +163,7 @@ cat-mono-preview.html
 
 - UPM `1000`；advance 严格两档（全角 `1000` / 半角 `500`），`post.isFixedPitch = 1`。
 - **CJK 柔和笔压笔刷**（`soft_pressure=True`）：横画 `0.97 + 0.04·sin(πt) + 0.03t` 微扬、撇画尾端渐细至约 `0.86`、捺画中段微鼓，外加轻度流线平滑；闭合力框与短点保持圆润均匀，保证小字号内白清晰。
-- 汉字半径由 `cjk_adaptive_radius` 按拥挤度逐字自适应（普通字 `30.0–38.5`、手调字 `34.0–38.5`），`corner_cut = max(20, 0.86·r_char)`；西文 `44.5`；原生猫元素在轮廓阶段与字身 `union` 合并，自动执行越界缩放保护。
+- 汉字半径由 `cjk_adaptive_radius` 按拥挤度逐字自适应（v0.8.1 普通字 `30.0–46.0`、手调字 `34.0–39.5`），`corner_cut = max(20, 1.20·r_char)`；西文 `44.5`；原生猫元素在轮廓阶段与字身 `union` 合并，自动执行越界缩放保护。
 - 行高度量：ascent `880`、descent `-235`（`USE_TYPO_METRICS` 开启）。
 
 ## 安装（可选，默认未安装）
@@ -135,14 +176,14 @@ bash scripts/uninstall_macos.sh   # 只把该文件移入废纸篓，绝不碰�
 ## 版权与许可证合规说明
 
 - **汉字笔画骨架**：中心线坐标来自 `hanzi-writer-data` 2.0.1（上游 Make Me a Hanzi / Arphic PL KaitiM），授权 **Arphic Public License (APL)**。仅使用 `medians` 与 `radStrokes`，不使用其成品轮廓。
-- `licenses/ARPHICPL.TXT` 与 `dist/ARPHICPL.TXT` 保留未改动原文；字体 `name` 表写入 Arphic 版权行与显著修改声明（含 2026-12-25 扩至 3541 汉字、v0.6 肉感笔刷/圆润猫耳/新增符号与米粒饭团专属图标说明）；字体整体按 APL 提供。
+- `licenses/ARPHICPL.TXT` 与 `dist/ARPHICPL.TXT` 保留未改动原文；字体 `name` 表写入 Arphic 版权行与显著修改声明（含 2026-12-25 扩至 3541 汉字、v0.6 肉感笔刷/圆润猫耳/新增符号与米粒饭团专属图标、v0.7 猫元素扩充与 v0.8「猫」字英雄字形及大多数字形猫咪姿态升级说明）；字体整体按 APL 提供。
 - **轮廓、西文、拼音、符号、图标**全部由本项目程序化原创生成，未使用商业字体「萌喵酱」的任何轮廓；`MiLi-FanTuanFonts` 不含上游保留字体名。
 
 ## 目录与可复现构建
 
 ```text
 MiLi-FanTuanFonts/
-├── cat-mono-preview.html        # v0.7 主预览页（内嵌 WOFF2，含米粒饭团专区，离线可开）
+├── cat-mono-preview.html        # v0.8.1 主预览页（内嵌 WOFF2，含米粒饭团专区，离线可开）
 ├── spirit-compare.html          # 早期「传神」A/B/C 小样存档
 ├── README.md
 ├── src/
@@ -150,25 +191,27 @@ MiLi-FanTuanFonts/
 │   ├── latin_defs.py            # ASCII 与全角标点骨架（Q 卷猫尾、。空心圆）
 │   ├── symbol_defs.py           # 符号、全角 ASCII、拼音声调、①–⑳ 与 45 个新增颜文字符号
 │   ├── custom_cjk.py            # 22 个手调灵动骨架招牌汉字
-│   ├── cat_glyph_features.py    # 597 字原生猫元素、圆润实心猫耳与字母猫脸装饰
+│   ├── cat_glyph_features.py    # 2160 字猫咪姿态（含「猫」英雄字形、犭卷尾、猫耳、普适卷尾）
 │   ├── cat_icons.py             # 34 枚原创猫咪图标（含 cat.mili / cat.fantuan）与连字表
 │   └── cat_features.fea         # 自动生成的 dlig 连字表
 ├── data/
 │   ├── medians_3541.json        # 3541 汉字骨架中心线数据
 │   ├── yiji_3500.txt            # 官方一级 3500 字表
+│   ├── cat_pose_v08.json        # v0.8 生产几何筛选的 ear_dots / tail_pose 字表
 │   └── orig_300.txt             # 最初精选 300 字表
 ├── scripts/
 │   ├── prepare_data_v05.py
 │   ├── brush_engine.py          # 支持柔和笔压 soft_pressure 与 ('line_r', r, pts) 单笔宽
 │   ├── build_cat_mono.py
+│   ├── select_cat_pose.py       # v0.8 猫咪姿态字表筛选（生产几何验证）
 │   ├── render_preview.py
 │   ├── build_html_preview.py
 │   ├── proto_v06.py             # v0.6 笔刷/猫耳前期小样脚本（不改正式产物）
 │   └── proto_spirit.py          # 早期 A/B/C 小样脚本
 ├── .qa/v05_backup/              # v0.5 字体与源码备份
 └── dist/
-    ├── MiLi-FanTuanFonts-Regular.ttf      # 约 1.88 MB
-    ├── MiLi-FanTuanFonts-Regular.woff2    # 约 1.03 MB
+    ├── MiLi-FanTuanFonts-Regular.ttf      # 约 1.94 MB
+    ├── MiLi-FanTuanFonts-Regular.woff2    # 约 1.06 MB
     ├── preview-mili-fantuan.png # 米粒与饭团专属海报
     ├── MiLi-FanTuanFonts.css
     └── preview-*.png
@@ -181,6 +224,7 @@ python3 -m venv .venv
 .venv/bin/pip install fonttools brotli pillow
 .venv/bin/pip install --target .deps shapely
 
+.venv/bin/python scripts/select_cat_pose.py    # 可选：复现 data/cat_pose_v08.json
 .venv/bin/python scripts/build_cat_mono.py --jobs 10
 .venv/bin/python scripts/render_preview.py
 .venv/bin/python scripts/build_html_preview.py

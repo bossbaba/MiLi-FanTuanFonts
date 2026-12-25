@@ -239,6 +239,12 @@ def soft_stroke_buffer(ls, base_r, kind):
     return union_all(circles, grid_size=0.2)
 
 
+# v0.8.1 shared CJK brush parameters: plumper sparse/medium glyphs, dense stays crowding-limited.
+CJK_BASE_R = 52.0
+CJK_R_MIN = 30.0
+CJK_R_MAX = 46.0
+
+
 def cjk_adaptive_radius(strokes, base_r=40.0, r_min=30.0, r_max=39.0):
     """Choose one harmonious stroke radius for a whole CJK glyph from its crowding.
 
@@ -319,7 +325,7 @@ def cjk_adaptive_radius(strokes, base_r=40.0, r_min=30.0, r_max=39.0):
     p_eff = 0.5 * p18 + 0.5 * p35
     r_sp = p_eff / 3.05
     # Length of centerlines acts as a stable global ink-load proxy.
-    r_len = 41.5 - max(0.0, total_len - 2350.0) * (11.5 / 4700.0)
+    r_len = 45.5 - max(0.0, total_len - 2100.0) * (13.5 / 4700.0)
     r = min(base_r, r_max, r_len, max(r_sp, r_min + 0.4))
     if n >= 13:
         r -= min(1.8, (n - 12) * 0.22)
